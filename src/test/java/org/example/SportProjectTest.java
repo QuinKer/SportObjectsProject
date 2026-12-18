@@ -3,10 +3,12 @@ package org.example;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
+import javax.imageio.ImageIO;
+import java.awt.image.BufferedImage;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.sql.SQLException;
+import java.sql.*;
 import java.util.List;
 import java.util.Map;
 
@@ -62,5 +64,39 @@ class SportProjectTest {
 
         repo.initAndSave(sample);
         return repo;
+    }
+
+    @Test
+    void testChartGenerationAnd3NFSchema() throws Exception {
+        Path chartFile = tempDir.resolve("test_chart.png");
+        Map<String, Integer> stats = Map.of(
+                "Москва и Московская область", 427,
+                "Тюменская область", 165
+        );
+
+        SportChart chart = new SportChart();
+        chart.saveBarChart(stats, chartFile.toString());
+
+        assertTrue(Files.exists(chartFile), "Файл диаграммы должен быть создан");
+        assertTrue(Files.size(chartFile) > 0, "Файл диаграммы не должен быть пустым");
+
+        BufferedImage img = ImageIO.read(chartFile.toFile());
+        assertNotNull(img, "Файл должен корректно читаться как изображение");
+        assertEquals(1200, img.getWidth(), "Ширина графика должна быть 1200 пикселей");
+
+        Path dbFile = tempDir.resolve("test_3nf.db");
+        SportRepository repo = new SportRepository(dbFile.toString());
+        repo.initAndSave(List.of(
+                new SportObject(1, "Объект 1", "Москва", "Адрес 1", "01.01.2020"),
+                new SportObject(2, "Объект 2", "Москва", "Адрес 2", "01.01.2020"),
+                new SportObject(3, "Объект 3", "Тюменская область", "Адрес 3", "02.01.2020")
+        ));
+
+        try (Connection conn = DriverManager.getConnection("jdbc:sqlite:" + dbFile);
+             Statement st = conn.createStatement();
+             ResultSet rs = st.executeQuery("SELECT COUNT(*) FROM regions;")) {
+            assertTrue(rs.next());
+            assertEquals(2, rs.getInt(1), "В справочнике regions должно быть 2 уникальных региона, а не 3");
+        }
     }
 }
