@@ -1,6 +1,5 @@
 package org.example;
 
-import java.nio.charset.Charset;
 import java.io.BufferedReader;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -20,7 +19,8 @@ public class SportCsvReader {
         List<SportObject> result = new ArrayList<>();
 
         try (BufferedReader reader = Files.newBufferedReader(csvPath, StandardCharsets.UTF_8)){
-            String line = reader.readLine();
+            reader.readLine();
+            String line;
             while ((line = reader.readLine()) != null) {
                 line = line.strip();
                 if (line.isEmpty()) {
@@ -53,9 +53,11 @@ public class SportCsvReader {
     private String cleanQuotes(String value) {
         if (value == null) return "";
         return value
-                .replace("\"\"", "\"").replaceAll("^\"+|\"+$", "")
+                .replaceAll("^\"|\"$", "")
+                .replace("\"\"", "\"")
                 .strip();
     }
+
 
     private String normalizeRegion(String region) {
         return region
