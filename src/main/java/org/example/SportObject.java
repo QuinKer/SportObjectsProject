@@ -35,4 +35,4 @@ public class SportObject {
         return registrationDate;
     }
 }
-
+//заменить на рекорд
