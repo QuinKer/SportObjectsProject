@@ -51,7 +51,9 @@ public class SportCsvReader {
     }
 
     private String cleanQuotes(String value) {
-        if (value == null) return "";
+        if (value == null) {
+            return "";
+        }
         return value
                 .replaceAll("^\"|\"$", "")
                 .replace("\"\"", "\"")

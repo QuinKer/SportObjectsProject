@@ -1,4 +1,4 @@
-name: Java CI with Maven
+name: Java CI/CD with Maven
 
 on:
   push:
@@ -6,8 +6,12 @@ on:
   pull_request:
     branches: [ "main" ]
 
+permissions:
+  contents: write
+
 jobs:
-  build-and-test:
+  build-and-verify:
+    name: CI - Checkstyle, Test & Package
     runs-on: ubuntu-latest
 
     steps:
@@ -21,5 +25,32 @@ jobs:
           distribution: 'temurin'
           cache: maven
 
-      - name: Build and run tests with Maven
-        run: mvn -B test
+      - name: Run Checkstyle, JUnit tests and package JAR
+        run: mvn -B verify
+
+      - name: Upload JAR artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: SportObjectsProject-jar
+          path: target/SportObjectsProject-1.0-SNAPSHOT.jar
+
+  continuous-delivery:
+    name: CD - Publish GitHub Release
+    needs: build-and-verify
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Download JAR artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: SportObjectsProject-jar
+          path: dist
+
+      - name: Deploy JAR to GitHub Releases
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0-latest
+          name: Latest Build (v1.0)
+          body: Автоматическая сборка исполняемого JAR-файла после успешного прохождения Checkstyle и JUnit-тестов.
+          files: dist/SportObjectsProject-1.0-SNAPSHOT.jar
